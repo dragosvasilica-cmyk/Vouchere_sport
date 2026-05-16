@@ -1,4 +1,7 @@
+const { Client } = require('pg');
+
 const BASE = 'http://localhost:4000/api';
+const DEFAULT_DB_URL = 'postgresql://postgres:postgres@localhost:5432/sport2edu';
 
 async function api(path, { method = 'GET', token, body } = {}) {
   const headers = { Accept: 'application/json' };
@@ -50,21 +53,132 @@ function buildCnp(prefix, yy, mm, dd, jj = '01', nnn = '001') {
   return `${base}${control}`;
 }
 
+function getCurrentMonthBounds() {
+  const now = new Date();
+  const cycleYear = now.getUTCFullYear();
+  const cycleMonth = now.getUTCMonth() + 1;
+  const periodStart = new Date(Date.UTC(cycleYear, cycleMonth - 1, 1)).toISOString().slice(0, 10);
+  const periodEnd = new Date(Date.UTC(cycleYear, cycleMonth, 0)).toISOString().slice(0, 10);
+  return { cycleYear, cycleMonth, periodStart, periodEnd };
+}
+
+async function setupCurrentMonthProgramCycle(adminToken) {
+  const bounds = getCurrentMonthBounds();
+  const result = await api('/onboarding/municipality/setup-program-cycle', {
+    method: 'POST',
+    token: adminToken,
+    body: {
+      cycleYear: bounds.cycleYear,
+      cycleMonth: bounds.cycleMonth,
+      periodStart: bounds.periodStart,
+      periodEnd: bounds.periodEnd,
+      pointsPerStudent: 250,
+      totalBudgetCents: 500000000,
+    },
+  });
+  return result.persisted.programCycleId;
+}
+
+async function cleanupAffiliateCycleArtifacts(input) {
+  const db = new Client({
+    connectionString: process.env.DATABASE_URL || DEFAULT_DB_URL,
+  });
+  await db.connect();
+  try {
+    await db.query('BEGIN');
+
+    await db.query(
+      `
+        DELETE FROM affiliates.affiliate_platform_obligation
+        WHERE affiliate_id = $1
+      `,
+      [input.affiliateId],
+    );
+
+    const proposalRes = await db.query(
+      `
+        SELECT id
+        FROM municipality.reimbursement_proposal
+        WHERE program_cycle_id = $1
+          AND affiliate_id_ref = $2
+      `,
+      [input.programCycleId, input.affiliateId],
+    );
+    const proposalIds = proposalRes.rows.map((row) => row.id);
+
+    if (proposalIds.length > 0) {
+      await db.query(
+        `
+          DELETE FROM municipality.payment_batch_item
+          WHERE proposal_id = ANY($1::uuid[])
+        `,
+        [proposalIds],
+      );
+      await db.query(
+        `
+          DELETE FROM municipality.reimbursement_line
+          WHERE proposal_id = ANY($1::uuid[])
+        `,
+        [proposalIds],
+      );
+      await db.query(
+        `
+          DELETE FROM municipality.reimbursement_proposal
+          WHERE id = ANY($1::uuid[])
+        `,
+        [proposalIds],
+      );
+    }
+
+    await db.query(
+      `
+        DELETE FROM municipality.eligibility_result
+        WHERE program_cycle_id = $1
+          AND affiliate_id_ref = $2
+      `,
+      [input.programCycleId, input.affiliateId],
+    );
+
+    await db.query(
+      `
+        UPDATE affiliates.monthly_closure
+        SET closure_status = 'OPEN'::affiliates.monthly_closure_status,
+            closed_at = NULL,
+            reopened_at = now(),
+            reopen_reason = 'E2E cleanup pre-run',
+            updated_at = now(),
+            updated_by_user_id = $3
+        WHERE affiliate_id = $1
+          AND program_cycle_id_ref = $2
+      `,
+      [input.affiliateId, input.programCycleId, input.actorUserId],
+    );
+
+    await db.query('COMMIT');
+  } catch (error) {
+    await db.query('ROLLBACK');
+    throw error;
+  } finally {
+    await db.end();
+  }
+}
+
 async function run() {
-  const affiliateId = '10000000-0000-0000-0000-000000000001';
-  const schoolId = '20000000-0000-0000-0000-000000000001';
+  const affiliateId = '10000000-0000-0000-0000-000000000002';
+  const schoolId = '20000000-0000-0000-0000-000000000002';
+  const sportCode = 'SWIM';
 
   const parentLogin = await api('/auth/login', {
     method: 'POST',
-    body: { email: 'parent@family.local', password: 'Password123!' },
+    body: { email: 'parent2@family.local', password: 'Password123!' },
   });
   const schoolLogin = await api('/auth/login', {
     method: 'POST',
-    body: { email: 'school.validator@school.local', password: 'Password123!' },
+    body: { email: 'school.validator.2@school.local', password: 'Password123!' },
   });
   const managerLogin = await api('/auth/login', {
     method: 'POST',
-    body: { email: 'manager@club.local', password: 'Password123!' },
+    body: { email: 'manager2@club.local', password: 'Password123!' },
   });
   const adminLogin = await api('/auth/login', {
     method: 'POST',
@@ -75,23 +189,31 @@ async function run() {
   const schoolToken = schoolLogin.accessToken;
   const managerToken = managerLogin.accessToken;
   const adminToken = adminLogin.accessToken;
+  const adminUserId = adminLogin.user?.id ?? '00000000-0000-0000-0000-000000000001';
 
   const [streets, classes, affiliates] = await Promise.all([
     api('/onboarding/public/s2-streets?limit=10'),
     api(`/onboarding/public/school-classes?schoolId=${schoolId}&academicYear=2025-2026&limit=10`),
-    api('/onboarding/public/affiliates-by-sport?sportCode=BASCHET&limit=10'),
+    api(`/onboarding/public/affiliates-by-sport?sportCode=${sportCode}&limit=10`),
   ]);
   if (!streets.length || !classes.length) {
     throw new Error('Lipsesc lookup-uri pentru strazi sau clase.');
   }
   const targetAffiliate = affiliates.find((entry) => entry.id === affiliateId) ?? affiliates[0];
   if (!targetAffiliate) {
-    throw new Error('Nu exista afiliat activ pentru BASCHET.');
+    throw new Error(`Nu exista afiliat activ pentru ${sportCode}.`);
   }
 
+  const currentCycleId = await setupCurrentMonthProgramCycle(adminToken);
+  await cleanupAffiliateCycleArtifacts({
+    affiliateId: targetAffiliate.id,
+    programCycleId: currentCycleId,
+    actorUserId: adminUserId,
+  });
+
   const timestamp = Date.now();
-  const cnpSuffix = String(timestamp).slice(-3).padStart(3, '0');
-  const studentCnp = buildCnp('5', '15', '03', '12', '01', cnpSuffix);
+  const cnpSuffix = String(Math.floor(Math.random() * 900) + 100);
+  const studentCnp = buildCnp('6', '15', '03', '12', '01', cnpSuffix);
 
   const submit = await api('/onboarding/parent/beneficiary-applications', {
     method: 'POST',
@@ -100,7 +222,7 @@ async function run() {
       parentFullName: 'Parent Demo User',
       parentCnp: '2890101010010',
       parentPhone: '+40740123456',
-      parentEmail: 'parent@family.local',
+      parentEmail: 'parent2@family.local',
       addressStreetId: streets[0].id,
       addressNumber: '10',
       addressBlock: 'A1',
@@ -130,7 +252,7 @@ async function run() {
         checksumSha256: 'bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb',
         documentType: 'ENROLLMENT_PROOF',
       },
-      sportCode: 'BASCHET',
+      sportCode,
       affiliateId: targetAffiliate.id,
       coachOrGroupName: 'Grupa U12',
       academicYear: '2025-2026',
@@ -401,6 +523,8 @@ async function run() {
   console.log(
     JSON.stringify(
       {
+        affiliateId: targetAffiliate.id,
+        sportCode,
         applicationId: submit.persisted.applicationId,
         tokenCode: approve.persisted.tokenCode,
         programCycleId: scanned.programCycleId,
@@ -425,4 +549,3 @@ run().catch((error) => {
   console.error(error);
   process.exit(1);
 });
-

@@ -97,6 +97,13 @@ Test e2e comision afiliat + gating pontaj (Step 17B):
   - deblocare dupa confirmare obligatie,
   - continuare pipeline decont pana la reconciliere.
 
+Important:
+- `flow_step16_full_api_e2e.js` si `flow_step17b_commission_e2e.js` trebuie rulate secvential (nu in paralel), deoarece folosesc acelasi afiliat/ciclu demo.
+
+Runner regresie completa (Step 19 hardening):
+- `node scripts/flow_step19_regression.js` (din `apps/api`)
+- ruleaza secvential: Step 14 -> Step 15 -> Step 16 -> Step 17B, cu cleanup automat pentru rerun.
+
 Pentru DB local PostgreSQL (dev):
 1. Instaleaza PostgreSQL 17 (user: `postgres`, parola: `postgres`, port: `5432`)
 2. Creeaza baza `sport2edu`

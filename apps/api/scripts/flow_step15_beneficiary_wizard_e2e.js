@@ -72,8 +72,8 @@ async function run() {
     throw new Error('Missing lookup data: streets/classes/affiliates');
   }
 
-  const uniqueSuffix = String(Date.now()).slice(-3).padStart(3, '0');
-  const studentCnp = buildCnp('5', '15', '03', '12', '01', uniqueSuffix);
+  const uniqueSuffix = String(Math.floor(Math.random() * 900) + 100);
+  const studentCnp = buildCnp('5', '15', '03', '11', '01', uniqueSuffix);
   const timestamp = Date.now();
 
   const submit = await api('/onboarding/parent/beneficiary-applications', {
@@ -162,4 +162,3 @@ run().catch((error) => {
   console.error(error);
   process.exit(1);
 });
-

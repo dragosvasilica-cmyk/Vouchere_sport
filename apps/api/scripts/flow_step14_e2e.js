@@ -67,6 +67,74 @@ function getCurrentMonthBounds() {
   return { year, month, start, end };
 }
 
+async function cleanupAffiliateCycleArtifacts(db, input) {
+  await db.query(
+    `
+      DELETE FROM affiliates.affiliate_platform_obligation
+      WHERE affiliate_id = $1
+    `,
+    [input.affiliateId],
+  );
+
+  const proposalRes = await db.query(
+    `
+      SELECT id
+      FROM municipality.reimbursement_proposal
+      WHERE program_cycle_id = $1
+        AND affiliate_id_ref = $2
+    `,
+    [input.programCycleId, input.affiliateId],
+  );
+  const proposalIds = proposalRes.rows.map((row) => row.id);
+
+  if (proposalIds.length > 0) {
+    await db.query(
+      `
+        DELETE FROM municipality.payment_batch_item
+        WHERE proposal_id = ANY($1::uuid[])
+      `,
+      [proposalIds],
+    );
+    await db.query(
+      `
+        DELETE FROM municipality.reimbursement_line
+        WHERE proposal_id = ANY($1::uuid[])
+      `,
+      [proposalIds],
+    );
+    await db.query(
+      `
+        DELETE FROM municipality.reimbursement_proposal
+        WHERE id = ANY($1::uuid[])
+      `,
+      [proposalIds],
+    );
+  }
+
+  await db.query(
+    `
+      DELETE FROM municipality.eligibility_result
+      WHERE program_cycle_id = $1
+        AND affiliate_id_ref = $2
+    `,
+    [input.programCycleId, input.affiliateId],
+  );
+
+  await db.query(
+    `
+      UPDATE affiliates.monthly_closure
+      SET closure_status = 'OPEN'::affiliates.monthly_closure_status,
+          closed_at = NULL,
+          reopened_at = now(),
+          reopen_reason = 'E2E cleanup pre-run',
+          updated_at = now()
+      WHERE affiliate_id = $1
+        AND program_cycle_id_ref = $2
+    `,
+    [input.affiliateId, input.programCycleId],
+  );
+}
+
 async function run() {
   const report = {};
   const schools = await api('/onboarding/public/schools?limit=20');
@@ -77,8 +145,11 @@ async function run() {
 
   report.publicLists = { schools: schools.length, affiliates: affiliates.length };
 
-  const school = schools[1] || schools[0];
-  const affiliate = affiliates[1] || affiliates[0];
+  const school = schools.find((entry) => entry.id === '20000000-0000-0000-0000-000000000002');
+  const affiliate = affiliates.find((entry) => entry.id === '10000000-0000-0000-0000-000000000002');
+  if (!school || !affiliate) {
+    throw new Error('Datele demo pentru school2/affiliate2 lipsesc din seed-ul local.');
+  }
   const suffix = String(Date.now()).slice(-6);
   const parentEmail = `flow.parent.${suffix}@family.local`;
 
@@ -144,6 +215,11 @@ async function run() {
   let tokenId = '';
 
   try {
+    await cleanupAffiliateCycleArtifacts(db, {
+      affiliateId: affiliate.id,
+      programCycleId,
+    });
+
     const groupExisting = await db.query(
       `SELECT id FROM affiliates.training_group WHERE affiliate_id = $1 AND group_code = 'FLOW-GRP-001' LIMIT 1`,
       [affiliate.id],

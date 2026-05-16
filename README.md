@@ -22,6 +22,7 @@ Status curent:
 - Pasul 17A finalizat: extindere wizard afiliat (date juridice/fiscale complete, banci, CIS, sporturi multiple, declaratii obligatorii, contract platforma 5%, profil public afiliat).
 - Pasul 17B finalizat: flux comision afiliat (confirm/contest cu motiv), dashboard ultimele 3 facturi + net 95%, blocare pontaj pe obligatii neconfirmate/contestate/restante.
 - Pasul 18 finalizat: UX login simplificat (user/parola/login + 2 CTA de inrolare) si popup comision afiliat cu optiuni Confirm/Contest + motiv obligatoriu la contestatie.
+- Pasul 19 finalizat: hardening QA/regresie (scripturi e2e rerun-safe pentru step14/16/17B + runner secvential full regression).
 
 Documente cheie:
 - `docs/architecture-mvp.md`
@@ -41,6 +42,7 @@ Documente cheie:
 - `docs/onboarding-step17-affiliate-wizard.md`
 - `docs/settlement-step17b-commission-flow.md`
 - `docs/frontend-step18-login-commission-ux.md`
+- `docs/qa-step19-regression-hardening.md`
 - `handover_state.md`
 
 Structura initiala:
