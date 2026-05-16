@@ -1,0 +1,354 @@
+<!doctype html>
+<html lang="ro">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Sport2Edu</title>
+    <link rel="stylesheet" href="/styles.css" />
+  </head>
+  <body>
+    <div class="shape shape-left" aria-hidden="true"></div>
+    <div class="shape shape-right" aria-hidden="true"></div>
+    <main class="page">
+      <header class="hero">
+        <span class="badge">Sport2Edu</span>
+        <h1>Platforma G2B pentru vouchere sportive municipale</h1>
+        <p>
+          Login unic. Portalul si meniul se aleg automat din rolurile contului.
+        </p>
+      </header>
+
+      <section id="auth-view" class="card">
+        <h2>Login</h2>
+        <form id="login-form" class="form login-simple">
+          <label for="email">User</label>
+          <input id="email" name="email" type="email" autocomplete="username" required />
+
+          <label for="password">Parola</label>
+          <input
+            id="password"
+            name="password"
+            type="password"
+            autocomplete="current-password"
+            required
+          />
+
+          <button type="submit">Login</button>
+        </form>
+        <p id="auth-message" class="message" aria-live="polite"></p>
+        <p class="hint">Conturi demo locale: `admin@sport2edu.local`, `manager@club.local`, `parent@family.local`, `school.validator@school.local`</p>
+
+        <div class="quick-enroll">
+          <button id="open-parent-register" type="button" class="secondary">
+            Esti parinte/elev si vrei voucher sportiv? Apasa aici
+          </button>
+          <button id="open-affiliate-register" type="button" class="secondary">
+            Esti unitate sportiva si vrei sa accepti vouchere sportive? Apasa aici
+          </button>
+        </div>
+
+        <div class="auth-divider"></div>
+
+        <section id="parent-register-section" class="public-enroll hidden">
+          <h3>Inrolare Utilizator (Parinte/Elev)</h3>
+          <button id="close-parent-register" type="button" class="link-like">Inchide formular</button>
+          <form id="parent-register-form" class="form">
+            <label for="parent-email">Email parinte</label>
+            <input id="parent-email" name="email" type="email" required />
+
+            <label for="parent-password">Parola</label>
+            <input id="parent-password" name="password" type="password" minlength="8" required />
+
+            <label for="parent-first-name">Prenume parinte</label>
+            <input id="parent-first-name" name="firstName" type="text" required />
+
+            <label for="parent-last-name">Nume parinte</label>
+            <input id="parent-last-name" name="lastName" type="text" required />
+
+            <label for="student-first-name">Prenume elev</label>
+            <input id="student-first-name" name="studentFirstName" type="text" required />
+
+            <label for="student-last-name">Nume elev</label>
+            <input id="student-last-name" name="studentLastName" type="text" required />
+
+            <label for="academic-year">An academic (YYYY-YYYY)</label>
+            <input id="academic-year" name="academicYear" type="text" value="2025-2026" required />
+
+            <label for="relationship-type">Relatie</label>
+            <select id="relationship-type" name="relationshipType" required>
+              <option value="MOTHER">MOTHER</option>
+              <option value="FATHER">FATHER</option>
+              <option value="GUARDIAN">GUARDIAN</option>
+              <option value="OTHER">OTHER</option>
+            </select>
+
+            <label for="school-search">Cauta scoala</label>
+            <input id="school-search" name="schoolSearch" type="search" placeholder="Nume scoala / oras" />
+            <label for="school-id">Selecteaza scoala</label>
+            <select id="school-id" name="schoolId" required></select>
+
+            <label for="affiliate-search">Cauta afiliat</label>
+            <input id="affiliate-search" name="affiliateSearch" type="search" placeholder="Nume club / CIF" />
+            <label for="affiliate-id">Selecteaza afiliat</label>
+            <select id="affiliate-id" name="affiliateId" required></select>
+
+            <button type="submit">Trimite inrolare parinte</button>
+          </form>
+          <p id="parent-register-message" class="message" aria-live="polite"></p>
+        </section>
+
+        <div class="auth-divider"></div>
+
+        <section id="affiliate-register-section" class="public-enroll hidden">
+          <h3>Inrolare Afiliat (Club Sportiv)</h3>
+          <button id="close-affiliate-register" type="button" class="link-like">Inchide formular</button>
+          <form id="affiliate-register-form" class="form">
+            <label for="affiliate-manager-email">Email manager</label>
+            <input id="affiliate-manager-email" name="managerEmail" type="email" required />
+
+            <label for="affiliate-manager-password">Parola manager</label>
+            <input id="affiliate-manager-password" name="managerPassword" type="password" minlength="8" required />
+
+            <label for="affiliate-manager-first-name">Prenume manager</label>
+            <input id="affiliate-manager-first-name" name="managerFirstName" type="text" required />
+
+            <label for="affiliate-manager-last-name">Nume manager</label>
+            <input id="affiliate-manager-last-name" name="managerLastName" type="text" required />
+
+            <label for="affiliate-legal-name">Denumire juridica</label>
+            <input id="affiliate-legal-name" name="legalName" type="text" required />
+
+            <label for="affiliate-legal-form">Forma juridica</label>
+            <select id="affiliate-legal-form" name="legalForm" required>
+              <option value="ONG_ASOCIATIE">ONG / Asociatie</option>
+              <option value="SRL">SRL</option>
+              <option value="CLUB_DREPT_PUBLIC">Club de drept public</option>
+              <option value="ALTA_FORMA">Alta forma</option>
+            </select>
+
+            <label for="affiliate-trade-name">Denumire comerciala</label>
+            <input id="affiliate-trade-name" name="tradeName" type="text" />
+
+            <label for="affiliate-tax-id">CIF</label>
+            <input id="affiliate-tax-id" name="taxId" type="text" required />
+
+            <label for="affiliate-registration-no">Nr. registru (optional)</label>
+            <input id="affiliate-registration-no" name="registrationNo" type="text" />
+
+            <label for="affiliate-head-office-address">Sediu social (adresa completa)</label>
+            <textarea id="affiliate-head-office-address" name="headOfficeAddress" rows="2" required></textarea>
+
+            <label for="affiliate-iban">IBAN</label>
+            <input id="affiliate-iban" name="iban" type="text" required />
+
+            <label for="affiliate-bank-search">Cauta banca</label>
+            <input id="affiliate-bank-search" name="bankSearch" type="search" placeholder="Cod / nume banca" />
+            <label for="affiliate-bank-code">Banca</label>
+            <select id="affiliate-bank-code" name="bankCode" required></select>
+
+            <label for="affiliate-cis-number">Numar CIS</label>
+            <input id="affiliate-cis-number" name="cisNumber" type="text" required />
+
+            <label for="affiliate-legal-representative-name">Reprezentant legal - Nume si prenume</label>
+            <input id="affiliate-legal-representative-name" name="legalRepresentativeFullName" type="text" required />
+
+            <label for="affiliate-legal-representative-cnp">Reprezentant legal - CNP</label>
+            <input id="affiliate-legal-representative-cnp" name="legalRepresentativeCnp" type="text" pattern="[0-9]{13}" required />
+
+            <label for="affiliate-platform-operator-name">Operator platforma - Nume si prenume</label>
+            <input id="affiliate-platform-operator-name" name="platformOperatorFullName" type="text" required />
+
+            <label for="affiliate-platform-operator-phone">Operator platforma - Telefon</label>
+            <input id="affiliate-platform-operator-phone" name="platformOperatorPhone" type="text" required />
+
+            <label for="affiliate-contact-phone">Telefon contact</label>
+            <input id="affiliate-contact-phone" name="contactPhone" type="text" required />
+
+            <label for="affiliate-contact-email">Email contact</label>
+            <input id="affiliate-contact-email" name="contactEmail" type="email" required />
+
+            <label for="affiliate-public-city">Oras public (optional)</label>
+            <input id="affiliate-public-city" name="publicCity" type="text" />
+
+            <label for="affiliate-public-website">Website public (optional)</label>
+            <input id="affiliate-public-website" name="publicWebsite" type="text" />
+
+            <label for="affiliate-public-description">Descriere publica (optional)</label>
+            <textarea id="affiliate-public-description" name="publicDescription" rows="2"></textarea>
+
+            <label for="affiliate-sports-list">Ramuri sportive (una pe linie: COD|Nume)</label>
+            <textarea id="affiliate-sports-list" name="sportsList" rows="3" required>BASCHET|Baschet</textarea>
+
+            <h4>Document fiscal (CIF) - metadata</h4>
+            <label for="doc-fiscal-storage-provider">Storage Provider</label>
+            <select id="doc-fiscal-storage-provider" name="docFiscalStorageProvider" required>
+              <option value="LOCAL">LOCAL</option>
+              <option value="S3">S3</option>
+              <option value="MINIO">MINIO</option>
+              <option value="AZURE_BLOB">AZURE_BLOB</option>
+            </select>
+
+            <label for="doc-fiscal-bucket">Bucket</label>
+            <input id="doc-fiscal-bucket" name="docFiscalBucket" type="text" value="affiliate-docs" required />
+
+            <label for="doc-fiscal-object-key">Object key</label>
+            <input id="doc-fiscal-object-key" name="docFiscalObjectKey" type="text" value="demo/fiscal-certificate.pdf" required />
+
+            <label for="doc-fiscal-file-name">File name</label>
+            <input id="doc-fiscal-file-name" name="docFiscalFileName" type="text" value="fiscal-certificate.pdf" required />
+
+            <label for="doc-fiscal-mime-type">Mime type</label>
+            <input id="doc-fiscal-mime-type" name="docFiscalMimeType" type="text" value="application/pdf" required />
+
+            <label for="doc-fiscal-file-size">File size bytes</label>
+            <input id="doc-fiscal-file-size" name="docFiscalFileSizeBytes" type="number" value="120000" required />
+
+            <label for="doc-fiscal-checksum">Checksum SHA256</label>
+            <input
+              id="doc-fiscal-checksum"
+              name="docFiscalChecksumSha256"
+              type="text"
+              value="aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+              required
+            />
+
+            <h4>Sigla club (metadata)</h4>
+            <label for="doc-logo-storage-provider">Storage Provider</label>
+            <select id="doc-logo-storage-provider" name="docLogoStorageProvider" required>
+              <option value="LOCAL">LOCAL</option>
+              <option value="S3">S3</option>
+              <option value="MINIO">MINIO</option>
+              <option value="AZURE_BLOB">AZURE_BLOB</option>
+            </select>
+
+            <label for="doc-logo-bucket">Bucket</label>
+            <input id="doc-logo-bucket" name="docLogoBucket" type="text" value="affiliate-docs" required />
+
+            <label for="doc-logo-object-key">Object key</label>
+            <input id="doc-logo-object-key" name="docLogoObjectKey" type="text" value="demo/club-logo.png" required />
+
+            <label for="doc-logo-file-name">File name</label>
+            <input id="doc-logo-file-name" name="docLogoFileName" type="text" value="club-logo.png" required />
+
+            <label for="doc-logo-mime-type">Mime type</label>
+            <input id="doc-logo-mime-type" name="docLogoMimeType" type="text" value="image/png" required />
+
+            <label for="doc-logo-file-size">File size bytes</label>
+            <input id="doc-logo-file-size" name="docLogoFileSizeBytes" type="number" value="45000" required />
+
+            <label for="doc-logo-checksum">Checksum SHA256</label>
+            <input
+              id="doc-logo-checksum"
+              name="docLogoChecksumSha256"
+              type="text"
+              value="bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
+              required
+            />
+
+            <label>
+              <input type="checkbox" name="declarationTaxClearance" required />
+              Declar ca structura sportiva nu are datorii la bugetul de stat sau local.
+            </label>
+            <label>
+              <input type="checkbox" name="declarationStaffIntegrity" required />
+              Declar ca personalul care lucreaza cu minori are cazier judiciar/comportamental curat.
+            </label>
+            <label>
+              <input type="checkbox" name="declarationGdprTerms" required />
+              Accept GDPR si termenii de utilizare ai platformei.
+            </label>
+            <label>
+              <input type="checkbox" name="declarationFederation" required />
+              Declar afilierea la federatiile de sport pentru toate ramurile inscrise.
+            </label>
+            <label>
+              <input type="checkbox" name="acceptPlatformContract" required />
+              Accept contractul cu SC Footpool SRL (comision 5%, scadenta factura 15 zile).
+            </label>
+
+            <label for="affiliate-contract-version">Versiune contract</label>
+            <input id="affiliate-contract-version" name="contractVersion" type="text" value="v1" />
+
+            <button type="submit">Trimite inrolare afiliat</button>
+          </form>
+          <p id="affiliate-register-message" class="message" aria-live="polite"></p>
+        </section>
+      </section>
+
+      <section id="app-view" class="app hidden">
+        <div class="topbar card">
+          <div>
+            <p class="top-label">Utilizator conectat</p>
+            <h2 id="user-display-name">-</h2>
+            <p id="user-email">-</p>
+          </div>
+          <button id="logout-button" type="button" class="secondary">Logout</button>
+        </div>
+
+        <div class="workspace">
+          <aside class="sidebar card">
+            <label id="portal-selector-label" for="portal-selector">Portal activ</label>
+            <select id="portal-selector"></select>
+            <nav>
+              <p class="menu-title">Meniu</p>
+              <ul id="menu-list"></ul>
+            </nav>
+          </aside>
+
+          <section class="content card">
+            <h3 id="portal-title">-</h3>
+            <p id="portal-subtitle">-</p>
+            <p class="route-chip">
+              Ruta activa:
+              <span id="active-path">-</span>
+            </p>
+
+            <div class="content-grid">
+              <article class="panel">
+                <h4>Rezumat sesiune</h4>
+                <dl>
+                  <dt>Portal implicit</dt>
+                  <dd id="default-portal-key">-</dd>
+                  <dt>Landing implicit</dt>
+                  <dd id="default-landing-path">-</dd>
+                  <dt>Roluri active</dt>
+                  <dd id="role-summary">-</dd>
+                </dl>
+              </article>
+
+              <article class="panel">
+                <h4>Contract navigatie</h4>
+                <pre id="navigation-json"></pre>
+              </article>
+            </div>
+
+            <div id="route-view" class="route-view"></div>
+          </section>
+        </div>
+      </section>
+
+      <section id="commission-popup" class="commission-popup hidden" aria-live="polite" aria-modal="true" role="dialog">
+        <div class="commission-popup-card card">
+          <h3>Confirmare Sold Comision</h3>
+          <p id="commission-popup-text"></p>
+          <p id="commission-popup-subtext" class="muted"></p>
+          <p id="commission-popup-message" class="message" aria-live="polite"></p>
+          <div class="commission-popup-actions">
+            <button id="commission-popup-confirm" type="button">Confirm</button>
+            <button id="commission-popup-contest" type="button" class="secondary">Contest</button>
+          </div>
+          <div id="commission-popup-contest-area" class="hidden">
+            <label for="commission-popup-reason">Motiv contestatie</label>
+            <textarea id="commission-popup-reason" rows="4"></textarea>
+            <div class="commission-popup-actions">
+              <button id="commission-popup-submit-contest" type="button" class="secondary">Trimite contestatia</button>
+              <button id="commission-popup-cancel-contest" type="button" class="secondary">Renunta</button>
+            </div>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <script src="/app.js" defer></script>
+  </body>
+</html>

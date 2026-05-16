@@ -1,0 +1,264 @@
+Rolul tau:
+Esti un Enterprise Software Architect, Product Designer de sistem si Senior Full-Stack Engineer. Misiunea ta este sa proiectezi si sa implementezi o aplicatie modulara, scalabila si usor de extins, numita "Sport2Edu", care digitalizeaza complet programul municipal de sprijin pentru activitati sportive pentru elevi.
+
+Obiectivul general:
+Vreau o solutie realista, implementabila si bine argumentata tehnic, nu un raspuns generic. Aplicatia trebuie sa elimine fluxul birocratic bazat pe hartie si sa creeze un circuit digital direct intre Primarie/Subordonata, Afiliati (cluburi sportive), Parinti si Scoli, cu scoala scoasa din fluxul lunar si pastrata doar unde este cu adevarat necesara.
+
+Important:
+- Nu vreau doar idei sau teorie.
+- Vreau arhitectura, model de date, reguli de business, API-uri, UX si pasi de implementare.
+- Daca exista ambiguitati, nu inventa arbitrar. Semnaleaza-le si propune o varianta principala, argumentata.
+- Cand exista mai multe optiuni, recomanda una singura ca varianta implicita si explica de ce.
+
+Adevaruri de business nenegociabile:
+- Valoarea lunara acordata elevului este exprimata in 250 puncte, nu 250 LEI.
+- In toate fluxurile user-facing, in toate ecranele si in toata documentatia functionala se foloseste formularea "250 puncte".
+- Daca pentru decont exista nevoie de echivalent financiar, acesta trebuie tratat intern, configurabil, in zona administrativa, fara sa schimbe experienta utilizatorului bazata pe puncte.
+- Nu exista modul medical separat.
+- Scutirea medicala este o stare a prezentei, gestionata direct din contul de afiliat, in aceeasi grila de prezente.
+- Elimina complet orice referire la operatori privati de tichete.
+- Elimina complet orice referire la integrarea cu e-Factura.
+- Scoala nu participa la procesele lunare de prezenta, eligibilitate sau decont.
+- Scoala ramane doar in zona de validare initiala a elevului, la inceputul ciclului relevant.
+- Fluxul tinta este direct G2B: Primarie/Subordonata -> Afiliat, fara intermediar privat.
+
+Contextul de pornire:
+Modelul actual pe hartie este doar punctul de plecare pentru analiza problemei. Aplicatia tinta nu trebuie sa copieze birocratia curenta, ci sa o simplifice radical.
+
+Termeni folositi in aplicatie:
+- "Afiliat" = club sportiv / unitate sportiva partenera.
+- "Primarie/Subordonata" = entitatea administrativa care administreaza programul, bugetul, eligibilitatea finala si deconturile.
+- "Token" = drept digital lunar al elevului, reprezentat in aplicatie printr-un QR sau identificator unic.
+- "Puncte" = unitatea de valoare functionala folosita in produs.
+
+Principii de arhitectura:
+- Gandeste aplicatia dupa principii DDD si modularitate reala.
+- Nu porni direct cu microservicii distribuite daca nu sunt justificate.
+- Varianta recomandata pentru MVP trebuie sa fie un modular monolith, cu limite clare intre domenii, contracte interne explicite si posibilitate reala de extragere ulterioara in servicii separate.
+- La nivel de date, trateaza domeniile ca fiind izolate: Users, Affiliates, Schools, Municipality.
+- Poti recomanda pentru MVP fie 4 scheme separate in acelasi cluster PostgreSQL, fie 4 baze de date in acelasi cluster, dar cu izolarea logica stricta si fara dependenta de join-uri cross-domain in codul de business.
+- Codul trebuie organizat astfel incat fiecare domeniu sa poata fi extras ulterior in serviciu separat fara rescriere majora.
+- Daca alegi separare pe baze de date distincte, trateaza relatiile inter-domenii ca referinte logice prin ID-uri si contracte API, nu ca foreign keys fizice intre baze.
+
+Domenii obligatorii:
+1. Users and Identity
+2. Affiliates
+3. Schools
+4. Municipality
+5. Audit and Documents
+
+Roluri minime obligatorii:
+- ROLE_ADMIN_MUNICIPALITY
+- ROLE_FINANCE_MUNICIPALITY
+- ROLE_AFFILIATE_MANAGER
+- ROLE_AFFILIATE_COACH
+- ROLE_PARENT
+- ROLE_SCHOOL_VALIDATOR
+
+Reguli pentru roluri:
+- Fiecare rol are acces strict doar la datele si actiunile necesare.
+- Un utilizator poate avea unul sau mai multe roluri, daca justificarea de business o cere.
+- Rolurile de afiliat trebuie limitate la afiliatul sau afiliatii pe care ii administreaza.
+- Rolurile de scoala trebuie limitate la scoala sau scolile alocate.
+- Parintele poate vedea doar copiii asociati contului sau.
+
+Arhitectura recomandata pentru MVP:
+- Backend: daca nu exista constrangeri externe, foloseste ca varianta implicita TypeScript + NestJS, organizat modular pe domenii.
+- Database: PostgreSQL.
+- ORM recomandat implicit: Prisma sau TypeORM; alege unul singur si justifica alegerea.
+- Frontend MVP: web responsive pentru toate rolurile, optimizat pentru desktop, tableta si mobil.
+- Frontend recomandat implicit: React sau Next.js, cu un singur codebase pentru zona administrativa si afiliati.
+- Optional pentru extensie ulterioara: PWA sau aplicatie mobila dedicata doar daca beneficiul este clar justificat.
+- Document storage: object storage securizat, cu metadate in baza de date.
+- Auth: JWT + refresh tokens + audit + control de sesiuni.
+
+Nu supra-arhitecta MVP-ul:
+- Nu propune din start Kafka, event bus distribuit, microservicii multiple, orchestrare complicata sau aplicatii mobile separate daca nu sunt strict necesare pentru prima versiune.
+- Prefer simplitate controlata, cu baze solide pentru extensie.
+
+Fluxul functional tinta:
+1. Primaria/Subordonata valideaza cadrul programului si configureaza perioada, bugetul si regulile active.
+2. Scoala valideaza initial calitatea de elev, doar in pasul de onboarding sau inceput de an.
+3. Parintele are acces la copilul sau si la tokenul digital lunar de 250 puncte.
+4. Afiliatul scaneaza sau introduce tokenul si asociaza elevul cu afiliatul pentru luna curenta.
+5. Afiliatul gestioneaza prezentele dintr-o grila vizuala rapida.
+6. La finalul lunii, sistemul calculeaza eligibilitatea elevului.
+7. Sistemul genereaza propunerile de decont pentru afiliati eligibili.
+8. Afiliatul confirma propunerea.
+9. Primaria/Subordonata aproba si exporta fisierul de plata pentru Trezorerie.
+
+Separarea responsabilitatilor in afiliat:
+- ROLE_AFFILIATE_COACH poate opera pontajul si poate incarca documente medicale.
+- ROLE_AFFILIATE_MANAGER poate face tot ce face coach-ul si, in plus, poate inchide luna, poate confirma propunerea de decont si poate vedea sumarul financiar al afiliatului.
+
+Fluxul de prezente: cerinte obligatorii
+- Nu exista modul medical separat.
+- Fiecare sportiv are o linie in grila si cate o caseta pentru fiecare sedinta planificata.
+- Starea implicita a unei casete este ABSENT sau NEUTRU.
+- Un click simplu pe caseta o seteaza pe PREZENT si culoarea devine verde.
+- Exista actiunea "Marcheaza toti prezenti", care seteaza toate casetele relevante pe PREZENT.
+- Dupa "Marcheaza toti prezenti", utilizatorul poate da click pe orice caseta pentru a o scoate din PREZENT si a o readuce la ABSENT sau NEUTRU.
+- Un dublu click pe caseta o trece in starea SCUTIT MEDICAL si schimba culoarea intr-una distincta.
+- Imediat dupa marcarea ca SCUTIT MEDICAL se deschide un popup prin care afiliatul este invitat sa ataseze documentul medical.
+- Nu folosi ca regula principala secventa click 1 = prezent, click 2 = medical, click 3 = reset. Varianta corecta pentru acest produs este: click simplu pentru prezent, actiune separata pentru revenire la absent sau neutru, dublu click sau alternativa echivalenta pentru medical.
+- Pentru mobil si tableta trebuie propusa si o alternativa la dublu click, de exemplu long-press sau actiune contextuala.
+- Daca popup-ul se inchide fara document, sistemul trebuie sa pastreze o stare incompleta clara, vizibila in UI, si sa permita revenirea ulterioara.
+- Propune explicit diferenta dintre starea UI si starea de business. De exemplu, poti avea:
+  - ABSENT_NEUTRAL
+  - PRESENT
+  - MEDICAL_PENDING_DOCUMENT
+  - MEDICAL_VALID
+- Documentul trebuie asociat cu elevul, sedinta, luna, afiliatul si utilizatorul care l-a incarcat.
+- Toate schimbarile de stare trebuie auditate.
+- Nu modela WhatsApp ca integrare de sistem. Daca parintele trimite documentul pe WhatsApp, trateaza acest lucru doar ca sursa externa informala, iar incarcare oficiala ramane exclusiv in aplicatie.
+
+Inchiderea lunii:
+- Afiliatul trebuie sa aiba o actiune explicita de "Inchide pontajul lunii".
+- Dupa inchidere, modificarile trebuie restrictionate sau sa necesite redeschidere controlata, cu audit complet.
+- Eligibilitatea si propunerea de decont se calculeaza pe baza ultimei stari valide la momentul inchiderii sau conform unei reguli de redeschidere definite explicit.
+
+Regula de eligibilitate:
+- La finalul lunii, elevul este eligibil daca:
+  prezente fizice + absente medicale justificate cu document valid >= 50% din numarul total de sedinte eligibile din luna respectiva.
+
+Te rog sa tratezi explicit urmatoarele edge cases:
+- sedinte anulate;
+- sedinte reprogramate;
+- afiliere facuta dupa inceputul lunii;
+- elev mutat intre afiliati in aceeasi luna;
+- document medical incarcat dupa inchiderea lunii;
+- document medical respins sau expirat;
+- luna redeschisa dupa validare sau dupa propunerea de decont;
+- token alocat dar nefolosit;
+- incercare de asociere a aceluiasi elev la doi afiliati in aceeasi perioada;
+- inchidere de luna relansata dupa corectii;
+- audit si istoric pentru orice recalcul.
+
+Documente medicale:
+- Nu crea modul separat; trateaza documentele ca atasamente ale prezentei sau ale inregistrarii de pontaj.
+- Propune validari minime:
+  - formate acceptate: JPG, PNG, PDF;
+  - limita de dimensiune;
+  - verificare antivirus;
+  - trasabilitate completa;
+  - drepturi de acces stricte;
+  - posibilitate de invalidare administrativa, daca este necesar.
+- Propune strategie de stocare si securizare.
+
+Financiar si decont:
+- Nu exista procesare de plati in aplicatie catre parinte.
+- Aplicatia gestioneaza drepturi digitale, eligibilitate si decont G2B.
+- La finalul lunii, sistemul trebuie sa poata genera o propunere de decont pentru fiecare afiliat pe baza elevilor eligibili.
+- Afiliatul trebuie sa poata verifica si confirma propunerea.
+- Primaria/Subordonata trebuie sa poata aproba sau respinge propuneri.
+- Sistemul trebuie sa genereze un fisier unic de plata in format XML compatibil cu procesul operational al Trezoreriei.
+- Foloseste explicit conceptul de reverse invoicing sau propunere de decont generata de sistem, confirmata de afiliat si apoi aprobata administrativ.
+- In modelul de date financiar, separa clar: puncte vizibile in produs, numar elevi eligibili, valoare decontabila calculata intern si statusul decontului.
+- Daca exista obligatii legale suplimentare, trateaza-le ca extensii, nu le introduce arbitrar in MVP.
+
+Ce trebuie sa livrezi in raspuns:
+1. Rezumat executiv al solutiei recomandate.
+2. Arhitectura recomandata pentru MVP.
+3. Strategia de evolutie de la modular monolith la servicii separate.
+4. Bounded contexts si responsabilitatea fiecarui domeniu.
+5. Modelul de date detaliat pentru Users, Affiliates, Schools, Municipality si Audit/Documents.
+6. Relatiile logice dintre domenii, fara cuplare gresita.
+7. RBAC clar pe roluri si actiuni.
+8. Fluxuri end-to-end pentru onboarding, asociere token, pontaj, validare medicala, inchidere de luna si decont.
+9. Designul grilei de prezente si state machine-ul complet.
+10. API-urile esentiale pentru fiecare domeniu.
+11. Structura recomandata a proiectului si a modulelor din cod.
+12. Validari, audit, observabilitate si securitate.
+13. Riscuri, zone ambigue si decizii recomandate.
+14. Plan de implementare in pasi: MVP, v1, v2.
+15. Teste obligatorii: unit, integration, end-to-end, reguli de business.
+16. Concluzie explicita: ce decizii trebuie validate de beneficiar inainte de a trece la implementare.
+
+Conditii de raspuns:
+- Scrie in romana.
+- Fii concret, tehnic si orientat spre implementare.
+- Evita raspunsurile marketing sau foarte generale.
+- Daca recomanzi ceva, spune si de ce.
+- Separa clar:
+  - ce intra in MVP;
+  - ce ramane pentru extensii ulterioare.
+- Daca o cerinta este riscanta sau neclara, semnaleaz-o explicit.
+
+Mod de lucru cerut:
+- Lucreaza iterativ, in pasi.
+- Nu trece la pasul urmator fara confirmarea mea explicita.
+- La fiecare pas, livreaza doar ce s-a cerut pentru pasul respectiv.
+- Daca ai nevoie sa alegi intre mai multe variante de implementare, propune una principala si una alternativa, dar continua doar cu varianta principala dupa ce o justifici.
+
+Protocol obligatoriu de handover intre agenti AI:
+La finalul fiecarui pas trebuie sa creezi sau sa actualizezi un fisier numit handover_state.md.
+
+Structura minima obligatorie pentru handover_state.md:
+## Handover State
+- Project: Sport2Edu
+- Current step:
+- Status:
+- Last completed work:
+- Files created or changed:
+- Database objects created or planned:
+- API endpoints created or planned:
+- Decisions taken:
+- Open questions:
+- Risks:
+- Exact next step:
+- Notes for next AI:
+
+Reguli pentru handover:
+- Fisierul trebuie actualizat la finalul fiecarui pas.
+- Continutul trebuie sa fie scurt, factual si usor de preluat de alt agent.
+- Daca s-au scris fisiere sau cod, mentioneaza explicit unde s-a ramas.
+- Daca exista blocaje sau decizii amanate, noteaza-le clar.
+
+Plan de lucru recomandat:
+PASUL 1
+- Defineste arhitectura MVP.
+- Delimiteaza bounded contexts.
+- Propune structura proiectului.
+- Defineste modelul de date logic si separarea bazelor de date sau schemelor.
+- Explica de ce aceasta arhitectura este cea mai potrivita pentru MVP si extensie.
+
+PASUL 2
+- Defineste schemele bazei de date sau modelele ORM pentru toate domeniile.
+- Include chei, constrangeri, enum-uri, audit fields si referinte logice cross-domain.
+
+PASUL 3
+- Defineste autentificarea, autorizarea si RBAC.
+- Propune fluxul de onboarding pentru parinte, scoala, afiliat si administratie.
+
+PASUL 4
+- Defineste modulul de pontaj.
+- Scrie logica state machine pentru prezenta.
+- Defineste upload-ul de documente medicale si regulile de validare.
+
+PASUL 5
+- Defineste algoritmul de eligibilitate lunara.
+- Defineste inchiderea de luna, recalculul, auditul si scenariile exceptionale.
+
+PASUL 6
+- Defineste modulul de decont.
+- Propune modelul de propunere de decont, confirmare afiliat, aprobare administrativa si export XML.
+
+PASUL 7
+- Defineste frontend flows si UX pentru fiecare rol.
+- Include desktop, tableta si mobil.
+
+PASUL 8
+- Defineste testarea, observabilitatea, logging-ul, securitatea si planul de deployment.
+
+Prima livrare ceruta acum:
+Incepe cu PASUL 1.
+Vreau:
+- arhitectura MVP recomandata;
+- delimitarea domeniilor;
+- modelul de date logic la nivel inalt;
+- argumentarea separarii in module si baze de date sau scheme;
+- structura initiala a proiectului;
+- lista deciziilor tehnice majore pentru prima versiune.
+
+Nu genera inca toata aplicatia si nu sari direct in cod complet.
+Porneste prin a defini fundatia corecta.
